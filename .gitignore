@@ -1,0 +1,18 @@
+# Maven
+target/
+*.log
+
+
+#Eclipse
+.classpath
+.project
+.settings/
+bin/
+
+
+#OS
+.DS_Store
+
+#App data (don't commit user data)
+data/
+*.csv
