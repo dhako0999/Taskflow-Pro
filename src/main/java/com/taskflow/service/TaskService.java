@@ -8,6 +8,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.Optional;
 
 public class TaskService {
@@ -142,6 +144,45 @@ public class TaskService {
 		if (t.getDueDate() == null) return false;
 		return t.getDueDate().isBefore(java.time.LocalDate.now());
 		
+	}
+	
+	public List<Task> readyTasks() {
+		List<Task> all = listAll();
+		
+		Set<Integer> completedIds = all.stream()
+				.filter(Task::isCompleted)
+				.map(Task::getId)
+				.collect(Collectors.toSet());
+		
+		return all.stream()
+				.filter(t -> !t.isCompleted())
+				.filter(t -> !isBlocked(t, completedIds))
+				.toList();
+	}
+	
+	public List<Task> overdueTasks() {
+		LocalDate today = LocalDate.now();
+		return listAll().stream()
+				.filter(t -> !t.isCompleted())
+				.filter(t -> t.getDueDate() != null)
+				.filter(t -> t.getDueDate().isBefore(today))
+				.toList();
+	}
+	
+	private boolean isBlocked(Task task, Set<Integer> completedIds) {
+		for(Integer depId : task.getDependsOnIds()) {
+			if(!completedIds.contains(depId)) {
+				return true;
+			}
+		}
+		
+		return false;
+	}
+	
+	public List<Integer> getDependencyIds(int taskId)  {
+		return findById(taskId)
+				.map(t -> new ArrayList<>(t.getDependsOnIds()))
+				.orElseThrow(() -> new IllegalArgumentException("Task not found: " + taskId));
 	}
 
 }
